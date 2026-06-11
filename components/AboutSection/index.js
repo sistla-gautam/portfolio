@@ -54,7 +54,8 @@ const LINES = [
 
 function FloatingCard({ card, rect, isDark }) {
   const above = rect.top > window.innerHeight * 0.55;
-  const left = Math.min(rect.left, window.innerWidth - 300);
+  const cardWidth = Math.min(300, window.innerWidth - 32);
+  const left = Math.max(16, Math.min(rect.left, window.innerWidth - cardWidth - 16));
   const top = above ? rect.top - 12 : rect.bottom + 12;
 
   return createPortal(
@@ -67,7 +68,7 @@ function FloatingCard({ card, rect, isDark }) {
           top,
           zIndex: 9999,
           minWidth: 200,
-          maxWidth: 300,
+          maxWidth: cardWidth,
           pointerEvents: "none",
           ...(above ? { translateY: "-100%" } : {}),
         }}
@@ -117,8 +118,13 @@ export default function AboutSection({ isVisible, isDark }) {
 
   const handleLeave = useCallback(() => setActive(null), []);
 
+  const handleTap = useCallback((e, card) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setActive(prev => prev?.card === card ? null : { card, rect });
+  }, []);
+
   return (
-    <div className="container mx-auto p-2 laptop:p-0">
+    <div className="container mx-auto p-4 laptop:p-0">
       {LINES.map((segments, lineIdx) => (
         <motion.div
           key={lineIdx}
@@ -139,6 +145,7 @@ export default function AboutSection({ isVisible, isDark }) {
                 className="cursor-default relative inline-block"
                 onMouseEnter={(e) => handleEnter(e, seg.card)}
                 onMouseLeave={handleLeave}
+                onClick={(e) => handleTap(e, seg.card)}
                 whileHover={{ opacity: 0.7 }}
                 transition={{ duration: 0.15 }}
               >

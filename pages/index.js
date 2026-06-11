@@ -52,6 +52,23 @@ export default function Home() {
     return () => window.removeEventListener("keydown", onKey);
   }, [goNext, goPrev]);
 
+  useEffect(() => {
+    let startY = null;
+    const onTouchStart = (e) => { startY = e.touches[0].clientY; };
+    const onTouchEnd = (e) => {
+      if (startY === null) return;
+      const delta = startY - e.changedTouches[0].clientY;
+      if (Math.abs(delta) > 40) delta > 0 ? goNext() : goPrev();
+      startY = null;
+    };
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchend", onTouchEnd);
+    };
+  }, [goNext, goPrev]);
+
   const hasPrev = current > 0;
   const hasNext = current < TOTAL - 1;
 
@@ -90,7 +107,7 @@ export default function Home() {
 
         {/* ── Work ─────────────────────────────────────────────── */}
         <section className="h-screen overflow-hidden flex flex-col justify-center">
-          <div className="container mx-auto p-2 laptop:p-0">
+          <div className="container mx-auto px-4 laptop:px-0">
             <motion.h2
               className="text-2xl font-bold mb-6 laptop:mb-8"
               initial={{ opacity: 0, y: 16 }}
@@ -114,7 +131,7 @@ export default function Home() {
           initial="hidden"
           animate={seen.has(3) ? "visible" : "hidden"}
         >
-          <div className="container mx-auto p-2 laptop:p-0">
+          <div className="container mx-auto px-4 laptop:px-0">
             <motion.div variants={fadeUp}>
               <Footer />
             </motion.div>
@@ -123,7 +140,7 @@ export default function Home() {
       </motion.div>
 
       {/* ── Section nav ──────────────────────────────────────── */}
-      <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 rounded-full border shadow-md ${isDark ? "bg-white border-neutral-200 text-black" : "bg-neutral-900 border-neutral-700 text-white"}`}>
+      <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 tablet:gap-3 px-3 tablet:px-5 py-2.5 tablet:py-3 rounded-full border shadow-md ${isDark ? "bg-white border-neutral-200 text-black" : "bg-neutral-900 border-neutral-700 text-white"}`}>
         <motion.button
           onClick={goPrev}
           animate={{ opacity: hasPrev ? 0.5 : 0.2 }}
@@ -145,7 +162,7 @@ export default function Home() {
               animate={{ opacity: current === i ? 1 : 0.55 }}
               whileHover={{ opacity: current === i ? 1 : 0.8 }}
               transition={{ duration: 0.2 }}
-              className="text-sm uppercase tracking-widest px-1"
+              className="text-xs tablet:text-sm uppercase tracking-tight tablet:tracking-widest px-1"
             >
               {label}
             </motion.button>

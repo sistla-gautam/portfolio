@@ -7,6 +7,8 @@ export default function WorkList({ organizations, isVisible }) {
   const [expanded, setExpanded] = useState(null);
   const reversed = [...organizations].reverse();
 
+  const toggle = (id) => setExpanded(prev => prev === id ? null : id);
+
   return (
     <div>
       {reversed.map((org, i) => {
@@ -26,6 +28,7 @@ export default function WorkList({ organizations, isVisible }) {
               className="flex items-center gap-6 laptop:gap-10 py-5 laptop:py-7 px-3 laptop:px-6 cursor-default rounded-lg transition-colors duration-200 hover:bg-neutral-900/5 dark:hover:bg-white/[0.03]"
               whileHover={{ x: 6 }}
               transition={{ duration: 0.25, ease: EASE }}
+              onClick={() => toggle(org.id)}
             >
               {/* Index */}
               <span className="text-xs w-6 flex-shrink-0 font-mono opacity-40 dark:opacity-20 group-hover:opacity-60 transition-opacity duration-300">
