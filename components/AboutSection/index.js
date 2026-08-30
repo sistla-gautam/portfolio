@@ -11,8 +11,8 @@ const LINES = [
       text: "full-stack engineer",
       card: {
         title: "Stack",
-        desc: "3 years building across the full stack — from pixel-perfect UIs to backend APIs and desktop apps. Comfortable owning a feature end to end.",
-        tags: ["React", "Next.js", "SvelteKit", "Node.js", "Electron.js", "Spring Boot", "PostgreSQL"],
+        desc: "3 years building across the full stack — from enterprise React/FastAPI apps to agentic AI products. Comfortable owning a feature end to end.",
+        tags: ["React.js", "FastAPI", "Spring Boot", "Node.js", "PostgreSQL", "Docker", "Kubernetes"],
       },
     },
     { text: " building", dim: true },
@@ -23,17 +23,20 @@ const LINES = [
       text: "web apps",
       card: {
         title: "Frontend & Backend",
-        desc: "Built and shipped production web apps for enterprise clients, including BI dashboards and internal platforms for Yokogawa.",
-        tags: ["Next.js", "SvelteKit", "TailwindCSS", "Three.js", "Node.js", "REST APIs"],
+        desc: "Built end-to-end features across frontend (React) and backend (FastAPI) for YTI, a scalable enterprise application — designing REST APIs, flexible PostgreSQL schemas, and async backend processes.",
+        tags: ["React", "FastAPI", "REST APIs", "PostgreSQL", "Microservices"],
       },
     },
-    { text: ", ", dim: true },
+    { text: ",", dim: true },
+  ],
+  [
+    { text: "agentic ", dim: true },
     {
-      text: "internal tools",
+      text: "AI systems",
       card: {
-        title: "Tools Built",
-        desc: "Extended and customised open-source platforms to fit org-specific workflows — including deep modifications to Appsmith and Apache Guacamole.",
-        tags: ["Appsmith", "Apache Guacamole", "BI Dashboards", "Yokogawa Platforms"],
+        title: "AI Products",
+        desc: "Sole developer on Recre8 — shipped a RAG-based compliance Q&A system across ~20 source documents, an agentic pipeline processing ~250 sourced URLs, and an AI chart Q&A + dashboard system live across 100+ client facilities.",
+        tags: ["RAG", "Vector Databases", "LLM Integration", "Embeddings", "Agentic Systems"],
       },
     },
     { text: ",", dim: true },
@@ -41,11 +44,11 @@ const LINES = [
   [
     { text: "and ", dim: true },
     {
-      text: "AI-driven systems",
+      text: "leading teams",
       card: {
-        title: "AI Stack",
-        desc: "Developed Agentic AI features for ReCre8 — a climate regulation platform — using retrieval-augmented generation and multi-agent orchestration.",
-        tags: ["LangGraph", "RAG Workflows", "Multi-agent Systems", "Agentic AI"],
+        title: "Leadership",
+        desc: "Leading a 5-person team on ARN, a parallel internal initiative targeting 7 workflows — 3 delivered to date, alongside GitHub and Docker migration milestones.",
+        tags: ["Project Management", "Team Leadership", "Stakeholder Communication", "Cross-functional Coordination"],
       },
     },
     { text: ".", dim: true },
