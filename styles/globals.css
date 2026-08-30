@@ -28,6 +28,9 @@ body {
   @apply dark:bg-black dark:text-white;
 }
 
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+
 .gradient-circle {
   position: absolute;
   pointer-events: none;

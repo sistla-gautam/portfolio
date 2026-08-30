@@ -10,10 +10,11 @@ import Cursor from "../components/Cursor";
 import FloatingTarget from "../components/FloatingTarget";
 import WorkList from "../components/WorkList";
 import AboutSection from "../components/AboutSection";
+import ProjectsSection from "../components/ProjectsSection";
 
 import data from "../data/portfolio.json";
 
-const TOTAL = 4;
+const TOTAL = 5;
 const EASE = [0.76, 0, 0.24, 1];
 
 const fadeUp = {
@@ -21,14 +22,19 @@ const fadeUp = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
 };
 
-const LABELS = ["home", "work", "about", "contact"];
+const LABELS = ["home", "work", "projects", "about", "contact"];
 
 export default function Home() {
   const heroRef = useRef();
   const [current, setCurrent] = useState(0);
   const [seen, setSeen] = useState(new Set([0]));
+  const [isTouch, setIsTouch] = useState(null);
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+
+  useEffect(() => {
+    setIsTouch(window.matchMedia("(pointer: coarse)").matches);
+  }, []);
 
   const goNext = useCallback(() => setCurrent(p => Math.min(TOTAL - 1, p + 1)), []);
   const goPrev = useCallback(() => setCurrent(p => Math.max(0, p - 1)), []);
@@ -93,7 +99,7 @@ export default function Home() {
           className="relative h-screen flex flex-col overflow-hidden"
         >
           <motion.h1
-            className="absolute inset-0 flex items-center justify-center font-black uppercase tracking-tighter pointer-events-none select-none"
+            className="absolute inset-0 flex items-center justify-center font-black uppercase tracking-wide pointer-events-none select-none"
             style={{ fontSize: "clamp(4rem, 12vw, 11rem)" }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -102,7 +108,7 @@ export default function Home() {
             {data.name}
           </motion.h1>
 
-          <FloatingTarget sectionRef={heroRef} />
+          {isTouch !== null && <FloatingTarget sectionRef={heroRef} ambient={isTouch} />}
         </section>
 
         {/* ── Work ─────────────────────────────────────────────── */}
@@ -120,16 +126,21 @@ export default function Home() {
           </div>
         </section>
 
+        {/* ── Projects ─────────────────────────────────────────── */}
+        <section className="h-screen overflow-hidden flex items-center">
+          <ProjectsSection isVisible={seen.has(2)} />
+        </section>
+
         {/* ── About ────────────────────────────────────────────── */}
         <section className="h-screen overflow-hidden flex items-center">
-          <AboutSection isVisible={seen.has(2)} isDark={isDark} />
+          <AboutSection isVisible={seen.has(3)} isDark={isDark} />
         </section>
 
         {/* ── Contact ──────────────────────────────────────────── */}
         <motion.section
           className="h-screen overflow-hidden flex items-center"
           initial="hidden"
-          animate={seen.has(3) ? "visible" : "hidden"}
+          animate={seen.has(4) ? "visible" : "hidden"}
         >
           <div className="container mx-auto px-4 laptop:px-0">
             <motion.div variants={fadeUp}>

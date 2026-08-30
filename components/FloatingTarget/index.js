@@ -5,6 +5,7 @@ const COLS = 24;
 const ROWS = 14;
 const COUNT = COLS * ROWS;
 const LERP = 0.18;
+const AMBIENT_LERP = 0.04;
 const LINE_LENGTH_RATIO = 0.45;
 
 function lerpAngle(a, b, t) {
@@ -14,11 +15,12 @@ function lerpAngle(a, b, t) {
   return a + diff * t;
 }
 
-export default function MagneticFilings({ sectionRef }) {
+export default function MagneticFilings({ sectionRef, ambient = false }) {
   const canvasRef = useRef();
   const anglesRef = useRef(new Float32Array(COUNT));
   const mouseRef = useRef({ x: null, y: null });
   const rafRef = useRef();
+  const startTimeRef = useRef(null);
   const { resolvedTheme } = useTheme();
   const themeRef = useRef(resolvedTheme);
 
@@ -34,7 +36,7 @@ export default function MagneticFilings({ sectionRef }) {
     const onMove = (e) => {
       mouseRef.current = { x: e.clientX, y: e.clientY };
     };
-    section.addEventListener("mousemove", onMove);
+    if (!ambient) section.addEventListener("mousemove", onMove);
 
     const resize = () => {
       canvas.width = section.offsetWidth;
@@ -43,11 +45,25 @@ export default function MagneticFilings({ sectionRef }) {
     resize();
     window.addEventListener("resize", resize);
 
-    const tick = () => {
+    const tick = (timestamp) => {
+      if (startTimeRef.current === null) startTimeRef.current = timestamp;
+      const t = (timestamp - startTimeRef.current) / 1000;
+
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
       const h = canvas.height;
-      const { x: mx, y: my } = mouseRef.current;
+
+      let mx, my, lerp;
+      if (ambient) {
+        // Lissajous attractor — two slightly mismatched sine waves
+        mx = w * 0.5 + Math.cos(t * 0.31) * w * 0.32;
+        my = h * 0.5 + Math.sin(t * 0.47) * h * 0.30;
+        lerp = AMBIENT_LERP;
+      } else {
+        mx = mouseRef.current.x;
+        my = mouseRef.current.y;
+        lerp = LERP;
+      }
 
       ctx.clearRect(0, 0, w, h);
 
@@ -66,9 +82,9 @@ export default function MagneticFilings({ sectionRef }) {
         const cx = (col + 0.5) * cellW;
         const cy = (row + 0.5) * cellH;
 
-        if (mx !== null) {
+        if (ambient || mx !== null) {
           const target = Math.atan2(my - cy, mx - cx) * (180 / Math.PI);
-          anglesRef.current[i] = lerpAngle(anglesRef.current[i], target, LERP);
+          anglesRef.current[i] = lerpAngle(anglesRef.current[i], target, lerp);
         }
 
         const rad = anglesRef.current[i] * (Math.PI / 180);
@@ -87,11 +103,11 @@ export default function MagneticFilings({ sectionRef }) {
     rafRef.current = requestAnimationFrame(tick);
 
     return () => {
-      section.removeEventListener("mousemove", onMove);
+      if (!ambient) section.removeEventListener("mousemove", onMove);
       window.removeEventListener("resize", resize);
       cancelAnimationFrame(rafRef.current);
     };
-  }, [sectionRef]);
+  }, [sectionRef, ambient]);
 
   return (
     <canvas
