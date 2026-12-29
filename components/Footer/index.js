@@ -26,14 +26,14 @@ const Footer = () => {
   return (
     <div className="w-full">
       {/* Headline */}
-      <h1
+      <h2
         className="font-black uppercase tracking-tight leading-none"
         style={{ fontSize: "clamp(3rem, 10vw, 9rem)" }}
       >
         Let&apos;s work
         <br />
         <span className="opacity-40 dark:opacity-20">together.</span>
-      </h1>
+      </h2>
 
       {/* Email CTA */}
       <motion.a
@@ -42,7 +42,7 @@ const Footer = () => {
         whileHover={{ x: 6 }}
         transition={{ duration: 0.2, ease: EASE }}
       >
-        <span className="text-base laptop:text-xl font-mono opacity-50 group-hover:opacity-100 transition-opacity duration-200 border-b border-current pb-0.5">
+        <span className="text-base laptop:text-xl font-mono opacity-70 group-hover:opacity-100 transition-opacity duration-200 border-b border-current pb-0.5">
           {email}
         </span>
         <svg
@@ -55,14 +55,14 @@ const Footer = () => {
       </motion.a>
 
       {/* Social links */}
-      <div className="flex items-center gap-6 mt-8">
+      <div className="flex items-center gap-6 mt-6">
         {socialLinks.map((social) => (
           <motion.a
             key={social.id}
             href={social.link}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 opacity-35 hover:opacity-100 transition-opacity duration-200"
+            className="flex items-center gap-2 py-3 opacity-70 hover:opacity-100 transition-opacity duration-200"
             whileHover={{ y: -2 }}
             transition={{ duration: 0.2, ease: EASE }}
           >
@@ -73,7 +73,7 @@ const Footer = () => {
       </div>
 
       {/* Attribution */}
-      <p className="mt-16 laptop:mt-24 text-sm opacity-40">
+      <p className="mt-16 laptop:mt-24 text-sm opacity-60">
         You scrolled this far. Might as well hire me.
       </p>
     </div>

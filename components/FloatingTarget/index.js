@@ -34,24 +34,32 @@ export default function MagneticFilings({ sectionRef, ambient = false }) {
     if (!section || !canvas) return;
 
     const onMove = (e) => {
-      mouseRef.current = { x: e.clientX, y: e.clientY };
+      const rect = section.getBoundingClientRect();
+      mouseRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     };
     if (!ambient) section.addEventListener("mousemove", onMove);
 
     const resize = () => {
-      canvas.width = section.offsetWidth;
-      canvas.height = section.offsetHeight;
+      // Draw at the screen's real resolution so lines stay sharp on phones
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = section.offsetWidth * dpr;
+      canvas.height = section.offsetHeight * dpr;
+      canvas.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener("resize", resize);
 
     const tick = (timestamp) => {
+      rafRef.current = requestAnimationFrame(tick);
+      // Skip drawing while the hero is scrolled out of view
+      if (section.getBoundingClientRect().bottom <= 0) return;
+
       if (startTimeRef.current === null) startTimeRef.current = timestamp;
       const t = (timestamp - startTimeRef.current) / 1000;
 
       const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = section.offsetWidth;
+      const h = section.offsetHeight;
 
       let mx, my, lerp;
       if (ambient) {
@@ -96,8 +104,6 @@ export default function MagneticFilings({ sectionRef, ambient = false }) {
         ctx.lineTo(cx + dx, cy + dy);
         ctx.stroke();
       }
-
-      rafRef.current = requestAnimationFrame(tick);
     };
 
     rafRef.current = requestAnimationFrame(tick);
@@ -115,6 +121,8 @@ export default function MagneticFilings({ sectionRef, ambient = false }) {
       style={{
         position: "absolute",
         inset: 0,
+        width: "100%",
+        height: "100%",
         pointerEvents: "none",
       }}
     />

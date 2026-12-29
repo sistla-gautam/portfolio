@@ -11,8 +11,8 @@ const LINES = [
       text: "full-stack engineer",
       card: {
         title: "Stack",
-        desc: "3 years building across the full stack — from enterprise React/FastAPI apps to agentic AI products. Comfortable owning a feature end to end.",
-        tags: ["React.js", "FastAPI", "Spring Boot", "Node.js", "PostgreSQL", "Docker", "Kubernetes"],
+        desc: "3+ years building backend and full-stack systems, from enterprise and industrial IoT apps to AI products. I take work from client requirements through CI/CD to AWS.",
+        tags: ["Python", "Java", "TypeScript", "FastAPI", "Spring Boot", "React", "PostgreSQL", "Docker", "AWS"],
       },
     },
     { text: " building", dim: true },
@@ -23,8 +23,8 @@ const LINES = [
       text: "web apps",
       card: {
         title: "Frontend & Backend",
-        desc: "Built end-to-end features across frontend (React) and backend (FastAPI) for YTI, a scalable enterprise application — designing REST APIs, flexible PostgreSQL schemas, and async backend processes.",
-        tags: ["React", "FastAPI", "REST APIs", "PostgreSQL", "Microservices"],
+        desc: "Own the full backend and delivery of Recre8: 164 endpoints, 51 tables, JWT auth, rate limiting and CI/CD to AWS. Before that, SSO, user sync and live-data dashboards for YTI's industrial IoT platform.",
+        tags: ["REST APIs", "OAuth2/OIDC", "Keycloak", "Celery", "Redis", "React", "SvelteKit"],
       },
     },
     { text: ",", dim: true },
@@ -35,8 +35,8 @@ const LINES = [
       text: "AI systems",
       card: {
         title: "AI Products",
-        desc: "Sole developer on Recre8 — shipped a RAG-based compliance Q&A system across ~20 source documents, an agentic pipeline processing ~250 sourced URLs, and an AI chart Q&A + dashboard system live across 100+ client facilities.",
-        tags: ["RAG", "Vector Databases", "LLM Integration", "Embeddings", "Agentic Systems"],
+        desc: "Multi-node LangGraph pipelines for Recre8, with structured output, guardrails and human review. Cut the LLM cost of a dashboard refresh by about 95%, and built chart Q&A covering 44 charts.",
+        tags: ["LangGraph", "Tool Calling", "Structured Output", "Guardrails", "Human-in-the-loop"],
       },
     },
     { text: ",", dim: true },
@@ -47,7 +47,7 @@ const LINES = [
       text: "leading teams",
       card: {
         title: "Leadership",
-        desc: "Leading a 5-person team on ARN, a parallel internal initiative targeting 7 workflows — 3 delivered to date, alongside GitHub and Docker migration milestones.",
+        desc: "Led a team of 5 on ARN through planning and a 6-month delivery of all 7 workflows, in a PHP 5 to PHP 8 upgrade and full site rebuild.",
         tags: ["Project Management", "Team Leadership", "Stakeholder Communication", "Cross-functional Coordination"],
       },
     },
@@ -56,6 +56,8 @@ const LINES = [
 ];
 
 function FloatingCard({ card, rect, isDark }) {
+  // On small screens, dock the card above the nav so it can't run off screen
+  const docked = window.innerWidth < 768 || window.innerHeight < 500;
   const above = rect.top > window.innerHeight * 0.55;
   const cardWidth = Math.min(300, window.innerWidth - 32);
   const left = Math.max(16, Math.min(rect.left, window.innerWidth - cardWidth - 16));
@@ -67,13 +69,12 @@ function FloatingCard({ card, rect, isDark }) {
         key={card.title}
         style={{
           position: "fixed",
-          left,
-          top,
-          zIndex: 9999,
-          minWidth: 200,
-          maxWidth: cardWidth,
+          zIndex: 80,
           pointerEvents: "none",
-          ...(above ? { translateY: "-100%" } : {}),
+          ...(docked
+            ? { left: 16, right: 16, bottom: 76, maxWidth: 480, margin: "0 auto" }
+            : { left, top, minWidth: 200, maxWidth: cardWidth }),
+          ...(above && !docked ? { translateY: "-100%" } : {}),
         }}
         initial={{ opacity: 0, y: above ? -8 : 8, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -115,11 +116,23 @@ export default function AboutSection({ isVisible, isDark }) {
 
   useEffect(() => setMounted(true), []);
 
+  // The card is pinned to the screen, so close it once the page moves
+  useEffect(() => {
+    if (!active) return;
+    const close = () => setActive(null);
+    window.addEventListener("scroll", close, { passive: true });
+    return () => window.removeEventListener("scroll", close);
+  }, [active]);
+
+  // Taps also fire pointer enter/leave, so only a mouse may hover
   const handleEnter = useCallback((e, card) => {
+    if (e.pointerType !== "mouse") return;
     setActive({ card, rect: e.currentTarget.getBoundingClientRect() });
   }, []);
 
-  const handleLeave = useCallback(() => setActive(null), []);
+  const handleLeave = useCallback((e) => {
+    if (e.pointerType === "mouse") setActive(null);
+  }, []);
 
   const handleTap = useCallback((e, card) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -127,12 +140,12 @@ export default function AboutSection({ isVisible, isDark }) {
   }, []);
 
   return (
-    <div className="container mx-auto p-4 laptop:p-0">
+    <div>
       {LINES.map((segments, lineIdx) => (
         <motion.div
           key={lineIdx}
           className="font-black uppercase tracking-tight leading-none"
-          style={{ fontSize: "clamp(2.5rem, 7vw, 7rem)" }}
+          style={{ fontSize: "clamp(min(2.5rem, 10.5vw), 7vw, 6rem)" }}
           initial={{ opacity: 0, y: 40 }}
           animate={isVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }}
           transition={{ duration: 0.6, delay: lineIdx * 0.12, ease: EASE }}
@@ -143,21 +156,24 @@ export default function AboutSection({ isVisible, isDark }) {
                 {seg.text}
               </span>
             ) : (
-              <motion.span
+              <motion.button
                 key={segIdx}
-                className="cursor-default relative inline-block"
-                onMouseEnter={(e) => handleEnter(e, seg.card)}
-                onMouseLeave={handleLeave}
+                type="button"
+                className="relative inline-block text-left font-black uppercase tracking-tight leading-none"
+                onPointerEnter={(e) => handleEnter(e, seg.card)}
+                onPointerLeave={handleLeave}
                 onClick={(e) => handleTap(e, seg.card)}
                 whileHover={{ opacity: 0.7 }}
                 transition={{ duration: 0.15 }}
               >
                 {seg.text}
-              </motion.span>
+              </motion.button>
             )
           )}
         </motion.div>
       ))}
+
+      <p className="mt-6 text-sm opacity-60">Tap or hover the bright words for details.</p>
 
       {mounted && active && (
         <FloatingCard card={active.card} rect={active.rect} isDark={isDark} />

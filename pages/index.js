@@ -14,18 +14,25 @@ import ProjectsSection from "../components/ProjectsSection";
 
 import data from "../data/portfolio.json";
 
-const TOTAL = 5;
 const EASE = [0.76, 0, 0.24, 1];
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 40 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
-};
-
 const LABELS = ["home", "work", "projects", "about", "contact"];
+const TOTAL = LABELS.length;
+
+// Sections are at least one screen tall and grow when content needs more room.
+// The bottom padding keeps content clear of the fixed nav.
+const SECTION = "screen-section flex flex-col justify-center pt-20 pb-28";
+const CONTAINER = "w-full max-w-screen-desktop mx-auto px-5 tablet:px-8 laptop:px-12";
+
+const Chevron = ({ d }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+);
 
 export default function Home() {
   const heroRef = useRef();
+  const sectionRefs = useRef([]);
   const [current, setCurrent] = useState(0);
   const [seen, setSeen] = useState(new Set([0]));
   const [isTouch, setIsTouch] = useState(null);
@@ -36,84 +43,89 @@ export default function Home() {
     setIsTouch(window.matchMedia("(pointer: coarse)").matches);
   }, []);
 
-  const goNext = useCallback(() => setCurrent(p => Math.min(TOTAL - 1, p + 1)), []);
-  const goPrev = useCallback(() => setCurrent(p => Math.max(0, p - 1)), []);
-  const goTo   = useCallback((i) => setCurrent(Math.max(0, Math.min(TOTAL - 1, i))), []);
-
+  // The current section is whichever one crosses the middle of the screen
   useEffect(() => {
-    setSeen(prev => new Set([...prev, current]));
-  }, [current]);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const index = sectionRefs.current.indexOf(entry.target);
+          setCurrent(index);
+          setSeen((prev) => (prev.has(index) ? prev : new Set([...prev, index])));
+        });
+      },
+      { rootMargin: "-50% 0px -50% 0px" }
+    );
+    sectionRefs.current.forEach((el) => el && observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
+  const goTo = useCallback((i) => {
+    const index = Math.max(0, Math.min(TOTAL - 1, i));
+    sectionRefs.current[index]?.scrollIntoView({ behavior: "smooth" });
+  }, []);
+
+  // Arrow keys jump between sections, unless the section is taller than the
+  // screen, where they need to scroll normally.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "ArrowDown" || (e.key === " " && !e.shiftKey)) {
-        e.preventDefault();
-        goNext();
-      } else if (e.key === "ArrowUp" || (e.key === " " && e.shiftKey)) {
-        e.preventDefault();
-        goPrev();
-      }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      if (document.querySelector('[role="dialog"]')) return;
+      if (sectionRefs.current[current]?.offsetHeight > window.innerHeight + 1) return;
+      e.preventDefault();
+      goTo(current + (e.key === "ArrowDown" ? 1 : -1));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goNext, goPrev]);
-
-  useEffect(() => {
-    let startY = null;
-    const onTouchStart = (e) => { startY = e.touches[0].clientY; };
-    const onTouchEnd = (e) => {
-      if (startY === null) return;
-      const delta = startY - e.changedTouches[0].clientY;
-      if (Math.abs(delta) > 40) delta > 0 ? goNext() : goPrev();
-      startY = null;
-    };
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
-    return () => {
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchend", onTouchEnd);
-    };
-  }, [goNext, goPrev]);
+  }, [current, goTo]);
 
   const hasPrev = current > 0;
   const hasNext = current < TOTAL - 1;
+  const setSection = (i) => (el) => { sectionRefs.current[i] = el; };
+  const title = `${data.name} – ${data.headline}`;
 
   return (
-    <div className={`relative h-screen overflow-hidden ${data.showCursor && "cursor-none"}`}>
+    <div className={`relative ${data.showCursor ? "cursor-none" : ""}`}>
       {data.showCursor && <Cursor />}
       <Head>
-        <title>{data.name}</title>
+        <title>{title}</title>
+        <meta name="description" content={data.resume.description} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={data.resume.description} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://sgautam.in" />
       </Head>
 
       <Header />
 
-      {/* ── Sliding sections ─────────────────────────────────── */}
-      <motion.div
-        animate={{ y: `${-current * 100}vh` }}
-        transition={{ duration: 0.8, ease: EASE }}
-      >
-
+      <main>
         {/* ── Hero ─────────────────────────────────────────────── */}
         <section
-          ref={heroRef}
-          className="relative h-screen flex flex-col overflow-hidden"
+          ref={(el) => { heroRef.current = el; sectionRefs.current[0] = el; }}
+          className="screen-section relative flex flex-col items-center justify-center overflow-hidden"
         >
-          <motion.h1
-            className="absolute inset-0 flex items-center justify-center font-black uppercase tracking-wide pointer-events-none select-none"
-            style={{ fontSize: "clamp(4rem, 12vw, 11rem)" }}
+          {isTouch !== null && <FloatingTarget sectionRef={heroRef} ambient={isTouch} />}
+          <motion.div
+            className="relative text-center px-5 pointer-events-none select-none"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 1, ease: EASE }}
           >
-            {data.name}
-          </motion.h1>
-
-          {isTouch !== null && <FloatingTarget sectionRef={heroRef} ambient={isTouch} />}
+            <h1
+              className="font-black uppercase tracking-wide leading-none"
+              style={{ fontSize: "clamp(3rem, 12vw, 11rem)" }}
+            >
+              {data.name}
+            </h1>
+            <p className="inline-block mt-3 px-3 py-1 rounded-full bg-white dark:bg-black text-base tablet:text-xl">
+              {data.headline}
+            </p>
+          </motion.div>
         </section>
 
         {/* ── Work ─────────────────────────────────────────────── */}
-        <section className="h-screen overflow-hidden flex flex-col justify-center">
-          <div className="container mx-auto px-4 laptop:px-0">
+        <section ref={setSection(1)} className={SECTION}>
+          <div className={CONTAINER}>
             <motion.h2
               className="text-2xl font-bold mb-6 laptop:mb-8"
               initial={{ opacity: 0, y: 16 }}
@@ -127,75 +139,76 @@ export default function Home() {
         </section>
 
         {/* ── Projects ─────────────────────────────────────────── */}
-        <section className="h-screen overflow-hidden flex items-center">
-          <ProjectsSection isVisible={seen.has(2)} />
+        <section ref={setSection(2)} className={SECTION}>
+          <div className={CONTAINER}>
+            <ProjectsSection isVisible={seen.has(2)} />
+          </div>
         </section>
 
         {/* ── About ────────────────────────────────────────────── */}
-        <section className="h-screen overflow-hidden flex items-center">
-          <AboutSection isVisible={seen.has(3)} isDark={isDark} />
+        <section ref={setSection(3)} className={SECTION}>
+          <div className={CONTAINER}>
+            <AboutSection isVisible={seen.has(3)} isDark={isDark} />
+          </div>
         </section>
 
         {/* ── Contact ──────────────────────────────────────────── */}
-        <motion.section
-          className="h-screen overflow-hidden flex items-center"
-          initial="hidden"
-          animate={seen.has(4) ? "visible" : "hidden"}
-        >
-          <div className="container mx-auto px-4 laptop:px-0">
-            <motion.div variants={fadeUp}>
-              <Footer />
-            </motion.div>
-          </div>
-        </motion.section>
-      </motion.div>
+        <section ref={setSection(4)} className={SECTION}>
+          <motion.div
+            className={CONTAINER}
+            initial={{ opacity: 0, y: 40 }}
+            animate={seen.has(4) ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }}
+            transition={{ duration: 0.6, ease: EASE }}
+          >
+            <Footer />
+          </motion.div>
+        </section>
+      </main>
 
       {/* ── Section nav ──────────────────────────────────────── */}
-      <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 tablet:gap-3 px-3 tablet:px-5 py-2.5 tablet:py-3 rounded-full border shadow-md ${isDark ? "bg-white border-neutral-200 text-black" : "bg-neutral-900 border-neutral-700 text-white"}`}>
-        <motion.button
-          onClick={goPrev}
-          animate={{ opacity: hasPrev ? 0.5 : 0.2 }}
-          whileHover={{ opacity: hasPrev ? 1 : 0.2 }}
-          transition={{ duration: 0.2 }}
-          style={{ pointerEvents: hasPrev ? "auto" : "none" }}
+      <nav
+        aria-label="Sections"
+        className="fixed bottom-4 tablet:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center tablet:gap-3 px-2 tablet:px-5 rounded-full border shadow-md bg-neutral-900 border-neutral-700 text-white dark:bg-white dark:border-neutral-200 dark:text-black"
+      >
+        <button
+          type="button"
+          onClick={() => goTo(current - 1)}
+          disabled={!hasPrev}
+          className="hidden tablet:block py-3 opacity-60 hover:opacity-100 disabled:opacity-20 transition-opacity duration-200"
           aria-label="Previous section"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-        </motion.button>
+          <Chevron d="M15 18l-6-6 6-6" />
+        </button>
 
         {LABELS.map((label, i) => (
-          <React.Fragment key={i}>
-            {i > 0 && <span className="opacity-20 text-sm select-none">|</span>}
-            <motion.button
+          <React.Fragment key={label}>
+            {i > 0 && <span className="hidden tablet:inline opacity-20 text-sm select-none">|</span>}
+            <button
+              type="button"
               onClick={() => goTo(i)}
-              animate={{ opacity: current === i ? 1 : 0.55 }}
-              whileHover={{ opacity: current === i ? 1 : 0.8 }}
-              transition={{ duration: 0.2 }}
-              className="text-xs tablet:text-sm uppercase tracking-tight tablet:tracking-widest px-1"
+              aria-current={current === i ? "true" : undefined}
+              className={`h-11 px-1.5 mob:px-2 tablet:px-1 text-xs tablet:text-sm uppercase tracking-tight tablet:tracking-widest transition-opacity duration-200 ${
+                current === i ? "opacity-100 font-bold" : "opacity-60 hover:opacity-90"
+              }`}
             >
               {label}
-            </motion.button>
+            </button>
           </React.Fragment>
         ))}
 
-        <motion.button
-          onClick={goNext}
-          animate={{ opacity: hasNext ? 0.5 : 0.2 }}
-          whileHover={{ opacity: hasNext ? 1 : 0.2 }}
-          transition={{ duration: 0.2 }}
-          style={{ pointerEvents: hasNext ? "auto" : "none" }}
+        <button
+          type="button"
+          onClick={() => goTo(current + 1)}
+          disabled={!hasNext}
+          className="hidden tablet:block py-3 opacity-60 hover:opacity-100 disabled:opacity-20 transition-opacity duration-200"
           aria-label="Next section"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 18l6-6-6-6" />
-          </svg>
-        </motion.button>
-      </div>
+          <Chevron d="M9 18l6-6-6-6" />
+        </button>
+      </nav>
 
       {process.env.NODE_ENV === "development" && (
-        <div className="fixed bottom-5 right-16 z-50">
+        <div className="fixed bottom-20 right-4 z-50">
           <Link href="/edit">
             <Button type="primary">Edit Data</Button>
           </Link>

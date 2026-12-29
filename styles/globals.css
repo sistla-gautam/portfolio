@@ -28,6 +28,12 @@ body {
   @apply dark:bg-black dark:text-white;
 }
 
+/* svh keeps sections steady when a phone's address bar shows and hides */
+.screen-section {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 
